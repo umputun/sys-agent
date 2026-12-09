@@ -43,6 +43,8 @@ func (d *DockerProvider) Status(req Request) (*Response, error) {
 			DialContext: func(_ context.Context, _, _ string) (net.Conn, error) {
 				return net.Dial(uu.Scheme, uu.Host)
 			},
+			// dockerd can keep an idle socket open indefinitely after the per-check transport is discarded
+			DisableKeepAlives: true,
 		},
 		Timeout: d.TimeOut,
 	}

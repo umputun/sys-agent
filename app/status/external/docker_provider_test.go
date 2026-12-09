@@ -2,10 +2,12 @@ package external
 
 import (
 	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -92,6 +94,36 @@ func TestDockerProvider_StatusDefaultAPIVersion(t *testing.T) {
 	resp, err := p.Status(Request{Name: "d1", URL: strings.Replace(ts.URL, "http://", "tcp://", 1)})
 	require.NoError(t, err)
 	assert.Equal(t, 200, resp.StatusCode)
+}
+
+func TestDockerProvider_StatusClosesConnections(t *testing.T) {
+	// a discarded per-check transport can leave its idle socket open, leaking one per check
+	var open atomic.Int64
+	ts := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		data, err := os.ReadFile("testdata/containers.json")
+		assert.NoError(t, err)
+		_, err = w.Write(data)
+		assert.NoError(t, err)
+	}))
+	ts.Config.ConnState = func(_ net.Conn, st http.ConnState) {
+		switch st {
+		case http.StateNew:
+			open.Add(1)
+		case http.StateClosed, http.StateHijacked:
+			open.Add(-1)
+		}
+	}
+	ts.Start()
+	defer ts.Close()
+
+	p := DockerProvider{TimeOut: time.Second}
+	for range 5 {
+		resp, err := p.Status(Request{Name: "d1", URL: strings.Replace(ts.URL, "http://", "tcp://", 1)})
+		require.NoError(t, err)
+		require.Equal(t, 200, resp.StatusCode)
+	}
+	assert.Eventually(t, func() bool { return open.Load() == 0 }, time.Second, 10*time.Millisecond,
+		"connections left open: %d", open.Load())
 }
 
 func TestDockerProvider_parseDockerResponse(t *testing.T) {
