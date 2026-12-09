@@ -40,8 +40,10 @@ func (d *DockerProvider) Status(req Request) (*Response, error) {
 
 	client := http.Client{
 		Transport: &http.Transport{
-			DialContext: func(_ context.Context, _, _ string) (net.Conn, error) {
-				return net.Dial(uu.Scheme, uu.Host)
+			// the transport detaches the dial from the request deadline, so the dial needs its own
+			DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+				dialer := net.Dialer{Timeout: max(d.TimeOut, 0)}
+				return dialer.DialContext(ctx, uu.Scheme, uu.Host)
 			},
 			// dockerd can keep an idle socket open indefinitely after the per-check transport is discarded
 			DisableKeepAlives: true,
