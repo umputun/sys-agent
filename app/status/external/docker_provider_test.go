@@ -122,8 +122,9 @@ func TestDockerProvider_StatusClosesConnections(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, 200, resp.StatusCode)
 	}
-	assert.Eventually(t, func() bool { return open.Load() == 0 }, time.Second, 10*time.Millisecond,
-		"connections left open: %d", open.Load())
+	assert.EventuallyWithT(t, func(c *assert.CollectT) {
+		assert.Equal(c, int64(0), open.Load(), "connections left open")
+	}, time.Second, 10*time.Millisecond)
 }
 
 func TestDockerProvider_parseDockerResponse(t *testing.T) {
