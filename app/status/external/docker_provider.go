@@ -20,8 +20,8 @@ type DockerProvider struct {
 }
 
 // Status the url looks like: docker:///var/run/docker.sock or docker://1.2.3.4:2375
-// optionally the url can contain a query param "required" with a comma separated list of required container names
-// i.e. docker:///var/run/docker.sock?containers=foo,bar
+// optionally the url can contain a query param "containers" with a colon separated list of required container names
+// i.e. docker:///var/run/docker.sock?containers=foo:bar
 func (d *DockerProvider) Status(req Request) (*Response, error) {
 
 	st := time.Now()
