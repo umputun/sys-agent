@@ -93,7 +93,8 @@ func TestProgramProvider_Arguments(t *testing.T) {
 	}
 
 	t.Run("repeated ps arguments", func(t *testing.T) {
-		resp, err := p.Status(Request{Name: "test", URL: "program://ps?args=-e&args=-f"})
+		psp := ProgramProvider{TimeOut: 10 * time.Second}
+		resp, err := psp.Status(Request{Name: "test", URL: "program://ps?args=-e&args=-f"})
 		require.NoError(t, err)
 		assert.Equal(t, 200, resp.StatusCode)
 		assert.Equal(t, "ps -e -f", resp.Body["command"])
