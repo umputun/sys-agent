@@ -128,7 +128,7 @@ func configuredSecrets(rawURL string) []string {
 				}
 			}
 		}
-	} else if userinfo, _, found := cutLast(rest, "@"); found {
+	} else if userinfo, _, found := strings.CutLast(rest, "@"); found {
 		addCredential(userinfo)
 		if _, password, ok := strings.Cut(userinfo, ":"); ok {
 			addCredential(password)
@@ -146,15 +146,6 @@ func configuredSecrets(rawURL string) []string {
 	// longest first, so a value containing another is replaced whole rather than left in fragments
 	sort.Slice(secrets, func(i, j int) bool { return len(secrets[i]) > len(secrets[j]) })
 	return secrets
-}
-
-// cutLast is strings.Cut around the last occurrence of sep.
-func cutLast(s, sep string) (before, after string, found bool) {
-	i := strings.LastIndex(s, sep)
-	if i < 0 {
-		return s, "", false
-	}
-	return s[:i], s[i+len(sep):], true
 }
 
 // maskURL masks userinfo and query of a single URL token, keeping trailing punctuation the
@@ -192,7 +183,7 @@ func maskURL(token string) string {
 // authority boundary is unknown here; a token with no @ keeps its path, where the diagnostic lives.
 func maskUnparsed(token string) string {
 	scheme, rest, hasScheme := strings.Cut(token, "://")
-	if _, after, found := cutLast(rest, "@"); found {
+	if _, after, found := strings.CutLast(rest, "@"); found {
 		rest = "xxxxx@" + after
 	}
 	if hasScheme {
