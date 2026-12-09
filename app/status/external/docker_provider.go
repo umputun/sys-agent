@@ -20,8 +20,8 @@ type DockerProvider struct {
 }
 
 // Status the url looks like: docker:///var/run/docker.sock or docker://1.2.3.4:2375
-// optionally the url can contain a query param "required" with a comma separated list of required container names
-// i.e. docker:///var/run/docker.sock?containers=foo,bar
+// optionally the url can contain a query param "containers" with a colon separated list of required container names
+// i.e. docker:///var/run/docker.sock?containers=foo:bar
 func (d *DockerProvider) Status(req Request) (*Response, error) {
 
 	st := time.Now()
@@ -40,9 +40,13 @@ func (d *DockerProvider) Status(req Request) (*Response, error) {
 
 	client := http.Client{
 		Transport: &http.Transport{
-			DialContext: func(_ context.Context, _, _ string) (net.Conn, error) {
-				return net.Dial(uu.Scheme, uu.Host)
+			// the transport detaches the dial from the request deadline, so the dial needs its own
+			DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+				dialer := net.Dialer{Timeout: max(d.TimeOut, 0)}
+				return dialer.DialContext(ctx, uu.Scheme, uu.Host)
 			},
+			// dockerd can keep an idle socket open indefinitely after the per-check transport is discarded
+			DisableKeepAlives: true,
 		},
 		Timeout: d.TimeOut,
 	}
